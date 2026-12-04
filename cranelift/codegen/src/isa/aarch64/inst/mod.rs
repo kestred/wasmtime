@@ -13,6 +13,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use core::fmt::Write;
 use core::slice;
+use regalloc2::PRegSet;
 use smallvec::{SmallVec, smallvec};
 
 pub(crate) mod regs;
@@ -1161,6 +1162,26 @@ impl MachInst for Inst {
         let mut all_clobbers = caller_clobbers;
         all_clobbers.union_from(callee_clobbers);
         all_clobbers != caller_clobbers
+    }
+
+    fn partial_clobbers(&self) -> PRegSet {
+        let (callee, is_exception, clobbers) = match self {
+            Inst::Call { info } => (
+                info.callee_conv,
+                info.try_call_info.is_some(),
+                info.clobbers,
+            ),
+            Inst::CallInd { info } => (
+                info.callee_conv,
+                info.try_call_info.is_some(),
+                info.clobbers,
+            ),
+            _ => return PRegSet::empty(),
+        };
+        let mut partial_clobbers =
+            AArch64MachineDeps::get_regs_partially_clobbered_by_call(callee, is_exception);
+        partial_clobbers.intersect_from(clobbers);
+        partial_clobbers
     }
 
     fn is_trap(&self) -> bool {

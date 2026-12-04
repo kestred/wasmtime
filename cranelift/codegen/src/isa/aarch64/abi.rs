@@ -140,6 +140,7 @@ impl ABIMachineSpec for AArch64MachineDeps {
     /// stack. We place a reasonable limit here to avoid integer overflow issues
     /// with 32-bit arithmetic: for now, 128 MB.
     const STACK_ARG_RET_SIZE_LIMIT: u32 = 128 * 1024 * 1024;
+    const PARTIAL_CLOBBER_PRESERVED_BITS: u32 = 64;
 
     fn word_bits() -> u32 {
         64
@@ -1372,6 +1373,22 @@ impl ABIMachineSpec for AArch64MachineDeps {
 }
 
 impl AArch64MachineDeps {
+    /// Get the registers in `get_regs_clobbered_by_call` whose low
+    /// `PARTIAL_CLOBBER_PRESERVED_BITS` bits the callee preserves.
+    pub(crate) fn get_regs_partially_clobbered_by_call(
+        call_conv: isa::CallConv,
+        is_exception: bool,
+    ) -> PRegSet {
+        // A callee that follows AAPCS64 preserves the low 64 bits of v8 - v15,
+        // as does an unwinder that restores callee-saves for a `try_call`,
+        // from the `d8` - `d15` saves that unwind info records.
+        if Self::get_regs_clobbered_by_call(call_conv, is_exception) == DEFAULT_AAPCS_CLOBBERS {
+            DEFAULT_AAPCS_PARTIAL_CLOBBERS
+        } else {
+            NO_CLOBBERS
+        }
+    }
+
     fn gen_probestack_unroll(insts: &mut SmallInstVec<Inst>, guard_size: u32, probe_count: u32) {
         // When manually unrolling adjust the stack pointer and then write a zero
         // to the stack at that offset. This generates something like
@@ -1516,12 +1533,10 @@ const fn default_aapcs_clobbers() -> PRegSet {
         .with(xreg_preg(17))
         // v0 - v7 inclusive and v16 - v31 inclusive are
         // caller-saves. The upper 64 bits of v8 - v15 inclusive are
-        // also caller-saves.  However, because we cannot currently
-        // represent partial registers to regalloc2, we indicate here
-        // that every vector register is caller-save. Because this
-        // function is used at *callsites*, approximating in this
-        // direction (save more than necessary) is conservative and
-        // thus safe.
+        // also caller-saves, so every vector register is clobbered.
+        // `get_regs_partially_clobbered_by_call` names v8 - v15 as
+        // clobbered only partially, so that regalloc keeps a value no
+        // wider than 64 bits in one of them across a call.
         //
         // Note that we exclude clobbers from a call instruction when
         // a call instruction's callee has the same ABI as the caller
@@ -1702,6 +1717,15 @@ const fn all_clobbers() -> PRegSet {
 }
 
 const DEFAULT_AAPCS_CLOBBERS: PRegSet = default_aapcs_clobbers();
+const DEFAULT_AAPCS_PARTIAL_CLOBBERS: PRegSet = PRegSet::empty()
+    .with(vreg_preg(8))
+    .with(vreg_preg(9))
+    .with(vreg_preg(10))
+    .with(vreg_preg(11))
+    .with(vreg_preg(12))
+    .with(vreg_preg(13))
+    .with(vreg_preg(14))
+    .with(vreg_preg(15));
 const WINCH_CLOBBERS: PRegSet = winch_clobbers();
 const ALL_CLOBBERS: PRegSet = all_clobbers();
 const NO_CLOBBERS: PRegSet = PRegSet::empty();

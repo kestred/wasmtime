@@ -447,6 +447,8 @@ impl<'func, I: VCodeInst> Lower<'func, I> {
             }
         }
 
+        vregs.start_temps();
+
         // Find the sret register, if it's used.
         let mut sret_param = None;
         for ret in vcode.abi().signature().returns.iter() {

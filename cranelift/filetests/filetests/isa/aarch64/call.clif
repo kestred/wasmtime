@@ -227,29 +227,31 @@ block0:
 ; VCode:
 ;   stp fp, lr, [sp, #-16]!
 ;   mov fp, sp
-;   sub sp, sp, #48
+;   str d15, [sp, #-16]!
+;   stp d8, d12, [sp, #-16]!
 ; block0:
 ;   load_ext_name_far x9, TestCase(%g0)+0
 ;   blr x9
-;   str q0, [sp, #32]
+;   mov v12.16b, v0.16b
 ;   load_ext_name_far x9, TestCase(%g1)+0
 ;   blr x9
-;   str q0, [sp, #16]
+;   mov v15.16b, v0.16b
 ;   load_ext_name_far x9, TestCase(%g1)+0
 ;   blr x9
-;   str q0, [sp]
+;   mov v8.16b, v0.16b
 ;   load_ext_name_far x9, TestCase(%g2)+0
 ;   blr x9
 ;   load_ext_name_far x10, TestCase(%g3)+0
-;   ldr q0, [sp, #32]
+;   mov v0.16b, v12.16b
 ;   blr x10
 ;   load_ext_name_far x11, TestCase(%g4)+0
-;   ldr q0, [sp, #16]
+;   mov v0.16b, v15.16b
 ;   blr x11
 ;   load_ext_name_far x12, TestCase(%g4)+0
-;   ldr q0, [sp]
+;   mov v0.16b, v8.16b
 ;   blr x12
-;   add sp, sp, #48
+;   ldp d8, d12, [sp], #16
+;   ldr d15, [sp], #16
 ;   ldp fp, lr, [sp], #16
 ;   ret
 ;
@@ -257,50 +259,52 @@ block0:
 ; block0: ; offset 0x0
 ;   stp x29, x30, [sp, #-0x10]!
 ;   mov x29, sp
-;   sub sp, sp, #0x30
-; block1: ; offset 0xc
-;   ldr x9, #0x14
-;   b #0x1c
+;   str d15, [sp, #-0x10]!
+;   stp d8, d12, [sp, #-0x10]!
+; block1: ; offset 0x10
+;   ldr x9, #0x18
+;   b #0x20
 ;   udf #0 ; reloc_external Abs8 %g0 0
 ;   udf #0
 ;   blr x9
-;   stur q0, [sp, #0x20]
-;   ldr x9, #0x2c
-;   b #0x34
+;   mov v12.16b, v0.16b
+;   ldr x9, #0x30
+;   b #0x38
 ;   udf #0 ; reloc_external Abs8 %g1 0
 ;   udf #0
 ;   blr x9
-;   stur q0, [sp, #0x10]
-;   ldr x9, #0x44
-;   b #0x4c
+;   mov v15.16b, v0.16b
+;   ldr x9, #0x48
+;   b #0x50
 ;   udf #0 ; reloc_external Abs8 %g1 0
 ;   udf #0
 ;   blr x9
-;   stur q0, [sp]
-;   ldr x9, #0x5c
-;   b #0x64
+;   mov v8.16b, v0.16b
+;   ldr x9, #0x60
+;   b #0x68
 ;   udf #0 ; reloc_external Abs8 %g2 0
 ;   udf #0
 ;   blr x9
-;   ldr x10, #0x70
-;   b #0x78
+;   ldr x10, #0x74
+;   b #0x7c
 ;   udf #0 ; reloc_external Abs8 %g3 0
 ;   udf #0
-;   ldur q0, [sp, #0x20]
+;   mov v0.16b, v12.16b
 ;   blr x10
-;   ldr x11, #0x88
-;   b #0x90
+;   ldr x11, #0x8c
+;   b #0x94
 ;   udf #0 ; reloc_external Abs8 %g4 0
 ;   udf #0
-;   ldur q0, [sp, #0x10]
+;   mov v0.16b, v15.16b
 ;   blr x11
-;   ldr x12, #0xa0
-;   b #0xa8
+;   ldr x12, #0xa4
+;   b #0xac
 ;   udf #0 ; reloc_external Abs8 %g4 0
 ;   udf #0
-;   ldur q0, [sp]
+;   mov v0.16b, v8.16b
 ;   blr x12
-;   add sp, sp, #0x30
+;   ldp d8, d12, [sp], #0x10
+;   ldr d15, [sp], #0x10
 ;   ldp x29, x30, [sp], #0x10
 ;   ret
 
@@ -423,29 +427,31 @@ block0:
 ; VCode:
 ;   stp fp, lr, [sp, #-16]!
 ;   mov fp, sp
-;   sub sp, sp, #48
+;   stp d12, d15, [sp, #-16]!
+;   sub sp, sp, #16
 ; block0:
 ;   load_ext_name_far x9, TestCase(%g0)+0
 ;   blr x9
-;   str q0, [sp, #32]
+;   mov v12.16b, v0.16b
 ;   load_ext_name_far x9, TestCase(%g1)+0
 ;   blr x9
-;   str q0, [sp, #16]
+;   mov v15.16b, v0.16b
 ;   load_ext_name_far x9, TestCase(%g2)+0
 ;   blr x9
 ;   str q0, [sp]
 ;   load_ext_name_far x9, TestCase(%g3)+0
 ;   blr x9
 ;   load_ext_name_far x10, TestCase(%g4)+0
-;   ldr q0, [sp, #32]
+;   mov v0.16b, v12.16b
 ;   blr x10
 ;   load_ext_name_far x11, TestCase(%g5)+0
-;   ldr q0, [sp, #16]
+;   mov v0.16b, v15.16b
 ;   blr x11
 ;   load_ext_name_far x12, TestCase(%g6)+0
 ;   ldr q0, [sp]
 ;   blr x12
-;   add sp, sp, #48
+;   add sp, sp, #16
+;   ldp d12, d15, [sp], #16
 ;   ldp fp, lr, [sp], #16
 ;   ret
 ;
@@ -453,50 +459,52 @@ block0:
 ; block0: ; offset 0x0
 ;   stp x29, x30, [sp, #-0x10]!
 ;   mov x29, sp
-;   sub sp, sp, #0x30
-; block1: ; offset 0xc
-;   ldr x9, #0x14
-;   b #0x1c
+;   stp d12, d15, [sp, #-0x10]!
+;   sub sp, sp, #0x10
+; block1: ; offset 0x10
+;   ldr x9, #0x18
+;   b #0x20
 ;   udf #0 ; reloc_external Abs8 %g0 0
 ;   udf #0
 ;   blr x9
-;   stur q0, [sp, #0x20]
-;   ldr x9, #0x2c
-;   b #0x34
+;   mov v12.16b, v0.16b
+;   ldr x9, #0x30
+;   b #0x38
 ;   udf #0 ; reloc_external Abs8 %g1 0
 ;   udf #0
 ;   blr x9
-;   stur q0, [sp, #0x10]
-;   ldr x9, #0x44
-;   b #0x4c
+;   mov v15.16b, v0.16b
+;   ldr x9, #0x48
+;   b #0x50
 ;   udf #0 ; reloc_external Abs8 %g2 0
 ;   udf #0
 ;   blr x9
 ;   stur q0, [sp]
-;   ldr x9, #0x5c
-;   b #0x64
+;   ldr x9, #0x60
+;   b #0x68
 ;   udf #0 ; reloc_external Abs8 %g3 0
 ;   udf #0
 ;   blr x9
-;   ldr x10, #0x70
-;   b #0x78
+;   ldr x10, #0x74
+;   b #0x7c
 ;   udf #0 ; reloc_external Abs8 %g4 0
 ;   udf #0
-;   ldur q0, [sp, #0x20]
+;   mov v0.16b, v12.16b
 ;   blr x10
-;   ldr x11, #0x88
-;   b #0x90
+;   ldr x11, #0x8c
+;   b #0x94
 ;   udf #0 ; reloc_external Abs8 %g5 0
 ;   udf #0
-;   ldur q0, [sp, #0x10]
+;   mov v0.16b, v15.16b
 ;   blr x11
-;   ldr x12, #0xa0
-;   b #0xa8
+;   ldr x12, #0xa4
+;   b #0xac
 ;   udf #0 ; reloc_external Abs8 %g6 0
 ;   udf #0
 ;   ldur q0, [sp]
 ;   blr x12
-;   add sp, sp, #0x30
+;   add sp, sp, #0x10
+;   ldp d12, d15, [sp], #0x10
 ;   ldp x29, x30, [sp], #0x10
 ;   ret
 
@@ -1035,6 +1043,54 @@ block0(v0: i64, v1: i64, v2: i64, v3: i64, v4: i64, v5: i64, v6: i64, v7: i128, 
 ;   mov x29, sp
 ; block1: ; offset 0x8
 ;   ldur x0, [sp, #0x20]
+;   ldp x29, x30, [sp], #0x10
+;   ret
+
+;; A call preserves the low 64 bits of v8 - v15, so the f64 stays in one of
+;; them across the call, while the vector is spilled.
+function %f64_and_vector_across_call(f64, i8x16) -> f64, i8x16 {
+    fn0 = %g()
+
+block0(v0: f64, v1: i8x16):
+    call fn0()
+    return v0, v1
+}
+
+; VCode:
+;   stp fp, lr, [sp, #-16]!
+;   mov fp, sp
+;   str d8, [sp, #-16]!
+;   sub sp, sp, #16
+; block0:
+;   mov v8.16b, v0.16b
+;   str q1, [sp]
+;   load_ext_name_far x3, TestCase(%g)+0
+;   blr x3
+;   mov v0.16b, v8.16b
+;   ldr q1, [sp]
+;   add sp, sp, #16
+;   ldr d8, [sp], #16
+;   ldp fp, lr, [sp], #16
+;   ret
+;
+; Disassembled:
+; block0: ; offset 0x0
+;   stp x29, x30, [sp, #-0x10]!
+;   mov x29, sp
+;   str d8, [sp, #-0x10]!
+;   sub sp, sp, #0x10
+; block1: ; offset 0x10
+;   mov v8.16b, v0.16b
+;   stur q1, [sp]
+;   ldr x3, #0x20
+;   b #0x28
+;   udf #0 ; reloc_external Abs8 %g 0
+;   udf #0
+;   blr x3
+;   mov v0.16b, v8.16b
+;   ldur q1, [sp]
+;   add sp, sp, #0x10
+;   ldr d8, [sp], #0x10
 ;   ldp x29, x30, [sp], #0x10
 ;   ret
 

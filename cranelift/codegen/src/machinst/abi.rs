@@ -373,6 +373,10 @@ pub trait ABIMachineSpec {
     /// with 32-bit arithmetic.
     const STACK_ARG_RET_SIZE_LIMIT: u32;
 
+    /// The number of low bits of a register that a partial clobber preserves
+    /// (see [`MachInst::partial_clobbers`]).
+    const PARTIAL_CLOBBER_PRESERVED_BITS: u32 = 0;
+
     /// Returns the number of bits in a word, that is 32/64 for 32/64-bit architecture.
     fn word_bits() -> u32;
 

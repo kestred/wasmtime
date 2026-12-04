@@ -132,7 +132,8 @@ block0(v0: i8, v1: i16, v2: i32, v3: i64, v4: f32, v5: f64):
 ;   mov fp, sp
 ;   stp x21, x23, [sp, #-16]!
 ;   stp x19, x20, [sp, #-16]!
-;   sub sp, sp, #128
+;   stp d8, d11, [sp, #-16]!
+;   sub sp, sp, #96
 ; block0:
 ;   strb w0, [sp]
 ;   mov x23, x0
@@ -141,20 +142,21 @@ block0(v0: i8, v1: i16, v2: i32, v3: i64, v4: f32, v5: f64):
 ;   str w2, [sp, #16]
 ;   mov x20, x2
 ;   str s0, [sp, #20]
-;   str q0, [sp, #96]
+;   mov v11.16b, v0.16b
 ;   str x3, [sp, #24]
 ;   mov x19, x3
 ;   str d1, [sp, #32]
-;   str q1, [sp, #112]
+;   mov v8.16b, v1.16b
 ;   bl 0
 ;   ; UserStackMap { by_type: [(types::I8, CompoundBitSet {0}), (types::I16, CompoundBitSet {8}), (types::I32, CompoundBitSet {16}), (types::F32, CompoundBitSet {20}), (types::I64, CompoundBitSet {24}), (types::F64, CompoundBitSet {32})], sp_to_sized_stack_slots: None }
 ;   mov x0, x23
 ;   mov x1, x21
 ;   mov x2, x20
 ;   mov x3, x19
-;   ldr q0, [sp, #96]
-;   ldr q1, [sp, #112]
-;   add sp, sp, #128
+;   mov v0.16b, v11.16b
+;   mov v1.16b, v8.16b
+;   add sp, sp, #96
+;   ldp d8, d11, [sp], #16
 ;   ldp x19, x20, [sp], #16
 ;   ldp x21, x23, [sp], #16
 ;   ldp fp, lr, [sp], #16
@@ -166,8 +168,9 @@ block0(v0: i8, v1: i16, v2: i32, v3: i64, v4: f32, v5: f64):
 ;   mov x29, sp
 ;   stp x21, x23, [sp, #-0x10]!
 ;   stp x19, x20, [sp, #-0x10]!
-;   sub sp, sp, #0x80
-; block1: ; offset 0x14
+;   stp d8, d11, [sp, #-0x10]!
+;   sub sp, sp, #0x60
+; block1: ; offset 0x18
 ;   sturb w0, [sp]
 ;   mov x23, x0
 ;   sturh w1, [sp, #8]
@@ -175,19 +178,20 @@ block0(v0: i8, v1: i16, v2: i32, v3: i64, v4: f32, v5: f64):
 ;   stur w2, [sp, #0x10]
 ;   mov x20, x2
 ;   stur s0, [sp, #0x14]
-;   stur q0, [sp, #0x60]
+;   mov v11.16b, v0.16b
 ;   stur x3, [sp, #0x18]
 ;   mov x19, x3
 ;   stur d1, [sp, #0x20]
-;   stur q1, [sp, #0x70]
-;   bl #0x44 ; reloc_external Call u0:0 0
+;   mov v8.16b, v1.16b
+;   bl #0x48 ; reloc_external Call u0:0 0
 ;   mov x0, x23
 ;   mov x1, x21
 ;   mov x2, x20
 ;   mov x3, x19
-;   ldur q0, [sp, #0x60]
-;   ldur q1, [sp, #0x70]
-;   add sp, sp, #0x80
+;   mov v0.16b, v11.16b
+;   mov v1.16b, v8.16b
+;   add sp, sp, #0x60
+;   ldp d8, d11, [sp], #0x10
 ;   ldp x19, x20, [sp], #0x10
 ;   ldp x21, x23, [sp], #0x10
 ;   ldp x29, x30, [sp], #0x10

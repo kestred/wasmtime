@@ -126,6 +126,15 @@ pub struct VCode<I: VCodeInst> {
     /// Clobbers: a sparse map from instruction indices to clobber masks.
     clobbers: FxHashMap<InsnIndex, PRegSet>,
 
+    /// The partial clobbers of each instruction that has any
+    /// (see [`MachInst::partial_clobbers`]).
+    partial_clobbers: FxHashMap<InsnIndex, PRegSet>,
+
+    /// For each temp that values are aliased to, whether any of them is wide.
+    ///
+    /// It is empty where the function has no partial clobber.
+    wide_by_alias: Vec<Option<bool>>,
+
     /// Source locations for each instruction. (`SourceLoc` is a `u32`, so it is
     /// reasonable to keep one of these per instruction.)
     srclocs: Vec<RelSourceLoc>,
@@ -538,6 +547,12 @@ impl<I: VCodeInst> VCodeBuilder<I> {
 
             if clobbers != PRegSet::default() {
                 self.vcode.clobbers.insert(InsnIndex::new(i), clobbers);
+                let partial_clobbers = insn.partial_clobbers();
+                if partial_clobbers != PRegSet::default() {
+                    self.vcode
+                        .partial_clobbers
+                        .insert(InsnIndex::new(i), partial_clobbers);
+                }
             }
 
             if let Some((dst, src)) = insn.is_move() {
@@ -563,6 +578,24 @@ impl<I: VCodeInst> VCodeBuilder<I> {
         }
     }
 
+    /// Computes whether the values aliased to each temp make it wide.
+    ///
+    /// A temp is wide only where one of them is,
+    /// since a lowering may define a scalar in a temp of a vector type.
+    fn compute_wide_by_alias(&mut self, vregs: &VRegAllocator<I>) {
+        let types = &self.vcode.vreg_types;
+        let first_temp = vregs.first_temp.unwrap_or(types.len());
+        let mut wide_by_alias = vec![None; types.len()];
+        for &from in vregs.vreg_aliases.keys() {
+            let to = vregs.resolve_vreg_alias(from);
+            if to != VReg::invalid() && to.vreg() >= first_temp {
+                let wide = &mut wide_by_alias[to.vreg()];
+                *wide = Some(*wide == Some(true) || is_type_wide::<I>(types[from.vreg()]));
+            }
+        }
+        self.vcode.wide_by_alias = wide_by_alias;
+    }
+
     /// Build the final VCode.
     pub fn build(mut self, mut vregs: VRegAllocator<I>) -> VCode<I> {
         self.vcode.vreg_types = take(&mut vregs.vreg_types);
@@ -571,6 +604,9 @@ impl<I: VCodeInst> VCodeBuilder<I> {
             self.reverse_and_finalize(&vregs);
         }
         self.collect_operands(&vregs);
+        if !self.vcode.partial_clobbers.is_empty() {
+            self.compute_wide_by_alias(&vregs);
+        }
 
         self.compute_preds_from_succs();
         self.vcode.debug_value_labels.sort_unstable();
@@ -637,6 +673,8 @@ impl<I: VCodeInst> VCode<I> {
             operands: Vec::with_capacity(30 * n_blocks),
             operand_ranges: Ranges::with_capacity(10 * n_blocks),
             clobbers: FxHashMap::default(),
+            partial_clobbers: FxHashMap::default(),
+            wide_by_alias: vec![],
             srclocs: Vec::with_capacity(10 * n_blocks),
             entry: BlockIndex::new(0),
             block_ranges: Ranges::with_capacity(n_blocks),
@@ -1664,8 +1702,23 @@ impl<I: VCodeInst> RegallocFunction for VCode<I> {
         self.clobbers.get(&insn).cloned().unwrap_or_default()
     }
 
+    fn inst_partial_clobbers(&self, insn: InsnIndex) -> PRegSet {
+        self.partial_clobbers
+            .get(&insn)
+            .cloned()
+            .unwrap_or_default()
+    }
+
     fn num_vregs(&self) -> usize {
         self.vreg_types.len()
+    }
+
+    fn is_vreg_wide(&self, vreg: VReg) -> bool {
+        let i = vreg.vreg();
+        match self.wide_by_alias.get(i) {
+            Some(&Some(wide)) => wide,
+            _ => is_type_wide::<I>(self.vreg_types[i]),
+        }
     }
 
     fn debug_value_labels(&self) -> &[(VReg, InsnIndex, InsnIndex, u32)] {
@@ -1747,6 +1800,12 @@ impl<I: VCodeInst> fmt::Debug for VCode<I> {
     }
 }
 
+/// Whether a vreg of type `ty` is wider than the low part of a register
+/// that a partial clobber preserves.
+fn is_type_wide<I: VCodeInst>(ty: Type) -> bool {
+    ty.is_dynamic_vector() || ty.bits() > I::ABIMachineSpec::PARTIAL_CLOBBER_PRESERVED_BITS
+}
+
 /// This structure manages VReg allocation during the lifetime of the VCodeBuilder.
 pub struct VRegAllocator<I> {
     /// VReg IR-level types.
@@ -1759,6 +1818,10 @@ pub struct VRegAllocator<I> {
     /// result vregs to the returned vregs from lowering, which are
     /// usually freshly-allocated temps.
     vreg_aliases: FxHashMap<regalloc2::VReg, regalloc2::VReg>,
+
+    /// The first vreg allocated after those of the IR's values, once they
+    /// are all allocated.
+    first_temp: Option<usize>,
 
     /// A deferred error, to be bubbled up to the top level of the
     /// lowering algorithm. We take this approach because we cannot
@@ -1779,6 +1842,7 @@ impl<I: VCodeInst> VRegAllocator<I> {
         Self {
             vreg_types,
             vreg_aliases: FxHashMap::with_capacity_and_hasher(capacity, Default::default()),
+            first_temp: None,
             deferred_error: None,
             _inst: core::marker::PhantomData::default(),
         }
@@ -1852,6 +1916,12 @@ impl<I: VCodeInst> VRegAllocator<I> {
             &[rc0, rc1] => ValueRegs::two(VReg::new(0, rc0).into(), VReg::new(1, rc1).into()),
             _ => panic!("Value must reside in 1 or 2 registers"),
         }
+    }
+
+    /// Marks every vreg allocated from here on as a temp rather than the
+    /// register of an IR value.
+    pub fn start_temps(&mut self) {
+        self.first_temp = Some(self.vreg_types.len());
     }
 
     /// Rewrite any mention of `from` into `to`.

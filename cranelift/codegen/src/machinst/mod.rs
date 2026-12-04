@@ -61,7 +61,7 @@ use core::marker::PhantomData;
 use core::num::NonZeroU8;
 use cranelift_control::ControlPlane;
 use cranelift_entity::PrimaryMap;
-use regalloc2::VReg;
+use regalloc2::{PRegSet, VReg};
 use smallvec::{SmallVec, smallvec};
 
 #[cfg(feature = "enable-serde")]
@@ -326,6 +326,14 @@ pub trait MachInst: Clone + Debug {
     /// Should this instruction's clobber-list be included in the
     /// clobber-set?
     fn is_included_in_clobbers(&self) -> bool;
+
+    /// Get the subset of this instruction's clobbers whose low
+    /// [`ABIMachineSpec::PARTIAL_CLOBBER_PRESERVED_BITS`] bits it preserves.
+    ///
+    /// A value no wider than that may stay in one of them across the instruction.
+    fn partial_clobbers(&self) -> PRegSet {
+        PRegSet::empty()
+    }
 
     /// Does this instruction access memory?
     fn is_mem_access(&self) -> bool;
